@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sharde Studio - Final Working</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Hind:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        /* --- 1. CORE STYLES --- */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body {
+            font-family: 'Poppins', sans-serif; background-color: #2d3436; margin: 0;
+            display: flex; flex-direction: column; align-items: center; padding: 15px; color: #333;
+        }
+
+        /* --- 2. EDITOR CONTAINER --- */
+        .editor-container {
+            background: #fff; width: 100%; max-width: 450px; border-radius: 12px;
+            padding: 15px; margin-bottom: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            border-top: 5px solid #0984e3;
+        }
+        
+        h3 { text-align: center; color: #0984e3; margin: 5px 0 15px 0; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+
+        label { font-size: 12px; font-weight: 700; color: #636e72; display: block; margin-bottom: 5px; text-transform: uppercase; }
+        
+        .row { display: flex; gap: 10px; margin-bottom: 12px; }
+        .col { flex: 1; }
+
+        input, select {
+            width: 100%; padding: 10px; border: 1px solid #dfe6e9; border-radius: 6px;
+            font-size: 14px; background: #fdfdfd; transition: 0.2s;
+        }
+        input:focus, select:focus { border-color: #0984e3; background: #fff; }
+
+        /* --- 3. RICH TEXT INPUTS (Question/Options) --- */
+        .rich-box {
+            width: 100%; min-height: 45px; padding: 10px; border: 1px solid #ccc;
+            border-radius: 6px; font-family: 'Hind', sans-serif; font-size: 16px;
+            background: #fff; cursor: text; margin-bottom: 12px; color: #2d3436;
+        }
+        .rich-box:focus { border-color: #0984e3; box-shadow: 0 0 0 3px rgba(9, 132, 227, 0.1); }
+
+        /* --- 4. TOOLBAR (Color & Size) --- */
+        .toolbar {
+            background: #f1f2f6; padding: 8px; border-radius: 8px; margin-bottom: 15px;
+            display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border: 1px solid #dfe6e9;
+        }
+        
+        /* Color Buttons */
+        .color-dot {
+            width: 32px; height: 32px; border-radius: 6px; cursor: pointer;
+            border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .color-dot:active { transform: scale(0.9); }
+        
+        .bg-red { background: #d63031; }
+        .bg-blue { background: #0984e3; }
+        .bg-green { background: #00b894; }
+        .bg-black { background: #2d3436; }
+        .bg-reset { background: #fff; border: 1px solid #ccc; color: #d63031; font-size: 12px; }
+
+        /* Size Buttons */
+        .size-ctrl { margin-left: auto; display: flex; gap: 2px; }
+        .size-btn {
+            background: #636e72; color: white; border: none; width: 30px; height: 30px;
+            border-radius: 4px; font-weight: bold; cursor: pointer;
+        }
+        .size-btn:active { background: #2d3436; }
+
+        /* --- 5. JSON PANEL --- */
+        .json-area {
+            display: none; background: #2d3436; color: #00cec9; padding: 10px;
+            border-radius: 8px; margin-bottom: 15px;
+        }
+        .json-area textarea {
+            width: 100%; height: 80px; background: #111; color: #fff; 
+            border: 1px solid #555; padding: 5px; font-family: monospace; font-size: 11px;
+        }
+
+        /* --- 6. PREVIEW AREA --- */
+        .preview-container {
+            width: 100%; max-width: 900px; background: #dfe6e9; padding: 20px;
+            border-radius: 10px; overflow: auto; display: flex; justify-content: center;
+        }
+
+        .poster {
+            background: white; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            display: flex; flex-direction: column; position: relative;
+            transform-origin: top center; transition: all 0.3s ease;
+        }
+
+        /* --- 7. POSTER DESIGN --- */
+        
+        /* Sizes */
+        .s-story { width: 360px; height: 640px; }
+        .s-square { width: 500px; height: 500px; }
+        .s-land { width: 854px; height: 480px; }
+
+        /* Header */
+        .p-header {
+            background: linear-gradient(135deg, #0984e3, #00cec9); padding: 15px;
+            display: flex; justify-content: center; align-items: center; color: white;
+            flex-shrink: 0;
+        }
+        .p-logo {
+            width: 40px; height: 40px; background: white; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #0984e3; font-size: 20px; margin-right: 10px;
+        }
+        .p-brand h1 { margin: 0; font-size: 18px; line-height: 1.2; }
+        .p-brand span { font-size: 10px; opacity: 0.9; letter-spacing: 1px; display: block; }
+
+        /* Content */
+        .p-content { flex: 1; display: flex; flex-direction: column; justify-content: center; background: white; }
+        
+        .p-question { padding: 20px; background: #f1f2f6; border-bottom: 2px solid #e1e1e1; }
+        .pq-tag { 
+            background: #d63031; color: white; padding: 3px 8px; border-radius: 4px; 
+            font-size: 0.7em; font-weight: 800; margin-right: 8px; vertical-align: middle;
+        }
+        .pq-text { font-family: 'Hind', sans-serif; font-weight: 700; color: #2d3436; line-height: 1.4; }
+
+        .p-options { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        
+        .p-card {
+            border: 2px solid #dfe6e9; padding: 10px; border-radius: 8px;
+            display: flex; align-items: center; background: white; position: relative;
+        }
+        .pc-label {
+            width: 28px; height: 28px; background: #b2bec3; color: #fff; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-weight: bold;
+            font-size: 13px; margin-right: 10px; flex-shrink: 0;
+        }
+        .pc-text { font-family: 'Hind', sans-serif; font-weight: 500; color: #2d3436; }
+
+        /* Correct Answer */
+        .is-correct { background: #e6fffa; border-color: #00b894; }
+        .is-correct .pc-label { background: #00b894; }
+        .is-correct::after { 
+            content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; 
+            position: absolute; right: 15px; color: #00b894; 
+        }
+
+        /* Footer */
+        .p-footer {
+            background: #2d3436; color: white; padding: 10px; border-top: 3px solid #0984e3;
+            display: flex; justify-content: center; align-items: center; gap: 15px; flex-shrink: 0;
+        }
+        .pf-handle { background: rgba(255,255,255,0.1); padding: 4px 12px; border-radius: 20px; font-size: 12px; }
+
+        /* Landscape Grid */
+        .s-land .p-question { text-align: center; }
+        .s-land .p-options { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 10px 40px; }
+
+        /* Buttons */
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; margin-top: 10px; color: white; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-dl { background: #00b894; font-size: 16px; }
+        .btn-json { background: #6c5ce7; margin-bottom: 10px; }
+        .btn-load { background: #00cec9; color: black; margin-bottom: 0; }
+
+    </style>
+</head>
+<body>
+
+    <div class="editor-container">
+        <h3>✨ Sharde Poster Studio</h3>
+
+        <button class="btn btn-json" onclick="toggleJson()"><i class="fas fa-code"></i> Paste JSON Code</button>
+        <div id="jsonBox" class="json-area">
+            <textarea id="jsonInput" placeholder='{"q":"...","a":"...","ans":"A"}'></textarea>
+            <button class="btn btn-load" onclick="loadJSON()">Load Data</button>
+        </div>
+
+        <div class="row">
+            <div class="col">
+                <label>📏 Size</label>
+                <select id="sizeSelect" onchange="updatePreview()">
+                    <option value="s-story">Story (9:16)</option>
+                    <option value="s-square">Square (1:1)</option>
+                    <option value="s-land">Landscape</option>
+                </select>
+            </div>
+            <div class="col">
+                <label>✅ Answer</label>
+                <select id="ansSelect" onchange="updatePreview()">
+                    <option value="none">None</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="C" selected>C</option>
+                    <option value="D">D</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="background: #f1f2f6; padding: 10px; border-radius: 6px; margin-bottom: 15px;">
+            <label>✏️ Header Details</label>
+            <input type="text" id="brandInput" value="Shardestudypoint" oninput="updatePreview()" placeholder="Channel Name" style="margin-bottom: 5px;">
+            <input type="text" id="tagInput" value="Educational Platform" oninput="updatePreview()" placeholder="Tagline">
+        </div>
+
+        <label>🎨 Select Text & Pick Color</label>
+        <div class="toolbar">
+            <div class="color-dot bg-red" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault(); setColor('red')"></div>
+            <div class="color-dot bg-blue" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault(); setColor('#0984e3')"></div>
+            <div class="color-dot bg-green" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault(); setColor('#00b894')"></div>
+            <div class="color-dot bg-black" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault(); setColor('#2d3436')"></div>
+            <div class="color-dot bg-reset" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault(); removeColor()"><i class="fas fa-eraser"></i></div>
+            
+            <div class="size-ctrl">
+                <button class="size-btn" onclick="resizeText(2)">+</button>
+                <button class="size-btn" onclick="resizeText(-2)">-</button>
+            </div>
+        </div>
+        
+        <script>
+            // Attach click events for desktop users
+            document.querySelectorAll('.bg-red').forEach(el => el.onclick = () => setColor('#d63031'));
+            document.querySelectorAll('.bg-blue').forEach(el => el.onclick = () => setColor('#0984e3'));
+            document.querySelectorAll('.bg-green').forEach(el => el.onclick = () => setColor('#00b894'));
+            document.querySelectorAll('.bg-black').forEach(el => el.onclick = () => setColor('#2d3436'));
+            document.querySelectorAll('.bg-reset').forEach(el => el.onclick = () => removeColor());
+        </script>
+
+        <label>Q.No</label>
+        <input type="text" id="qNumInput" value="Q.01" oninput="updatePreview()" style="margin-bottom: 10px;">
+
+        <label>Question</label>
+        <div id="inpQ" class="rich-box" contenteditable="true" oninput="updatePreview()">
+            कंप्यूटर का <font color="#d63031">दिमाग</font> किसे कहा जाता है?
+        </div>
+
+        <label>Options</label>
+        <div id="inpA" class="rich-box" contenteditable="true" oninput="updatePreview()">Mouse</div>
+        <div id="inpB" class="rich-box" contenteditable="true" oninput="updatePreview()">Keyboard</div>
+        <div id="inpC" class="rich-box" contenteditable="true" oninput="updatePreview()"><font color="#0984e3">CPU</font></div>
+        <div id="inpD" class="rich-box" contenteditable="true" oninput="updatePreview()">Monitor</div>
+
+        <button class="btn btn-dl" onclick="downloadImage()">
+            <i class="fas fa-download"></i> Download HD
+        </button>
+    </div>
+
+    <div class="preview-container">
+        <div id="scaleWrap" style="transform-origin: top center;">
+            <div id="poster" class="poster s-story">
+                
+                <div class="p-header">
+                    <div class="p-logo"><i class="fas fa-book-open"></i></div>
+                    <div class="p-brand">
+                        <h1 id="outBrand">Shardestudypoint</h1>
+                        <span id="outTag">Educational Platform</span>
+                    </div>
+                </div>
+
+                <div class="p-content">
+                    <div class="p-question">
+                        <span class="pq-tag" id="outQNum">Q.01</span>
+                        <span class="pq-text" id="outQ"></span>
+                    </div>
+
+                    <div class="p-options">
+                        <div class="p-card" id="cardA"><div class="pc-label">A</div><div class="pc-text" id="outA"></div></div>
+                        <div class="p-card" id="cardB"><div class="pc-label">B</div><div class="pc-text" id="outB"></div></div>
+                        <div class="p-card" id="cardC"><div class="pc-label">C</div><div class="pc-text" id="outC"></div></div>
+                        <div class="p-card" id="cardD"><div class="pc-label">D</div><div class="pc-text" id="outD"></div></div>
+                    </div>
+                </div>
+
+                <div class="p-footer">
+                    <div style="display:flex; gap:10px; font-size:18px;">
+                        <i class="fab fa-youtube" style="color:#ff0000"></i>
+                        <i class="fab fa-facebook" style="color:#1877f2"></i>
+                        <i class="fab fa-instagram" style="color:#e1306c"></i>
+                    </div>
+                    <div class="pf-handle" id="outHandle">@shardestudypoint</div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CORE SYNC FUNCTION ---
+        function updatePreview() {
+            // Header
+            let brand = document.getElementById('brandInput').value;
+            document.getElementById('outBrand').innerText = brand;
+            document.getElementById('outTag').innerText = document.getElementById('tagInput').value;
+            document.getElementById('outHandle').innerText = '@' + brand.toLowerCase().replace(/\s/g, '');
+
+            // Content (HTML Sync for colors)
+            document.getElementById('outQNum').innerText = document.getElementById('qNumInput').value;
+            document.getElementById('outQ').innerHTML = document.getElementById('inpQ').innerHTML;
+            document.getElementById('outA').innerHTML = document.getElementById('inpA').innerHTML;
+            document.getElementById('outB').innerHTML = document.getElementById('inpB').innerHTML;
+            document.getElementById('outC').innerHTML = document.getElementById('inpC').innerHTML;
+            document.getElementById('outD').innerHTML = document.getElementById('inpD').innerHTML;
+
+            // Correct Answer Class
+            let ans = document.getElementById('ansSelect').value;
+            ['A','B','C','D'].forEach(opt => {
+                let card = document.getElementById('card'+opt);
+                card.classList.remove('is-correct');
+                if(opt === ans) card.classList.add('is-correct');
+            });
+
+            // Size Class Swap
+            let size = document.getElementById('sizeSelect').value;
+            document.getElementById('poster').className = 'poster ' + size;
+
+            // Mobile Scaling (Zoom Out)
+            let wrap = document.getElementById('scaleWrap');
+            let winW = window.innerWidth;
+            let scale = 1;
+            
+            if(winW < 600) {
+                if(size === 's-land') scale = 0.40;
+                else if(size === 's-square') scale = 0.65;
+                else scale = 0.55;
+            } else {
+                if(size === 's-land') scale = 0.85;
+                else scale = 1;
+            }
+            wrap.style.transform = `scale(${scale})`;
+        }
+
+        // --- 2. COLOR FUNCTIONS (Robust) ---
+        function setColor(hex) {
+            document.execCommand('styleWithCSS', false, true);
+            document.execCommand('foreColor', false, hex);
+            updatePreview();
+        }
+        function removeColor() {
+            document.execCommand('removeFormat', false, null);
+            updatePreview();
+        }
+
+        // --- 3. TEXT RESIZE ---
+        let qSize = 20;
+        function resizeText(change) {
+            qSize += change;
+            if(qSize < 12) qSize = 12;
+            if(qSize > 40) qSize = 40;
+            
+            // Set CSS Variable or direct style
+            document.querySelectorAll('.pq-text').forEach(el => el.style.fontSize = qSize + 'px');
+            document.querySelectorAll('.pc-text').forEach(el => el.style.fontSize = (qSize - 2) + 'px');
+        }
+
+        // --- 4. JSON FUNCTIONS (Smart Fix) ---
+        function toggleJson() {
+            let box = document.getElementById('jsonBox');
+            box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function loadJSON() {
+            let raw = document.getElementById('jsonInput').value;
+            // Fix Smart Quotes (The "Bug Fix")
+            let clean = raw.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
+            
+            try {
+                let data = JSON.parse(clean);
+                
+                // Load data
+                if(data.num) document.getElementById('qNumInput').value = data.num;
+                if(data.q) document.getElementById('inpQ').innerHTML = data.q;
+                if(data.a) document.getElementById('inpA').innerHTML = data.a;
+                if(data.b) document.getElementById('inpB').innerHTML = data.b;
+                if(data.c) document.getElementById('inpC').innerHTML = data.c;
+                if(data.d) document.getElementById('inpD').innerHTML = data.d;
+                if(data.ans) document.getElementById('ansSelect').value = data.ans;
+
+                updatePreview();
+                toggleJson();
+                alert('Data Loaded Successfully!');
+            } catch(e) {
+                alert('JSON Error: Please check quotes and commas.');
+            }
+        }
+
+        // --- 5. DOWNLOAD ---
+        function downloadImage() {
+            let btn = document.querySelector('.btn-dl');
+            let originTxt = btn.innerHTML;
+            btn.innerHTML = 'Generating...';
+
+            let wrap = document.getElementById('scaleWrap');
+            let oldScale = wrap.style.transform;
+            wrap.style.transform = 'scale(1)'; // Reset scale for full HD
+
+            html2canvas(document.getElementById('poster'), {
+                scale: 3, useCORS: true, backgroundColor: '#ffffff'
+            }).then(canvas => {
+                let link = document.createElement('a');
+                link.download = 'Poster_' + Date.now() + '.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                
+                wrap.style.transform = oldScale; // Restore preview scale
+                btn.innerHTML = originTxt;
+            }).catch(e => {
+                alert('Error generating image. Try refreshing.');
+                wrap.style.transform = oldScale;
+                btn.innerHTML = originTxt;
+            });
+        }
+
+        // --- INIT ---
+        window.onload = function() {
+            updatePreview();
+            resizeText(0); // Init font sizes
+        };
+        window.onresize = updatePreview;
+
+    </script>
+</body>
+</html>
